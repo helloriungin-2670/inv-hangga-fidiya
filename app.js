@@ -14,14 +14,34 @@ let lightboxIndex = 0;
 let lastPhotoTrigger;
 let visibleWishes = 3;
 
+const MUSIC_START_TIME = 4;
 const bgAudio = new Audio('./assets/amin-paling-serius.m4a');
-bgAudio.loop = true;
+bgAudio.loop = false;
 bgAudio.volume = 0.5;
-bgAudio.preload = 'metadata';
+bgAudio.preload = 'auto';
 
 let musicStarted = false;
 let musicUserPaused = false;
 let musicAutoPaused = false;
+
+function ensureMusicStartTime() {
+  if (bgAudio.readyState >= 1 && bgAudio.currentTime < MUSIC_START_TIME) {
+    try {
+      bgAudio.currentTime = MUSIC_START_TIME;
+    } catch {}
+  }
+}
+
+bgAudio.addEventListener('loadedmetadata', ensureMusicStartTime);
+bgAudio.addEventListener('canplay', ensureMusicStartTime);
+bgAudio.addEventListener('ended', () => {
+  if (musicUserPaused) return;
+  try {
+    bgAudio.currentTime = MUSIC_START_TIME;
+  } catch {}
+  const p = bgAudio.play();
+  if (p && p.catch) p.catch(() => {});
+});
 
 function syncMusicButton() {
   if (!musicToggle) return;
@@ -47,6 +67,7 @@ function resumeMusicOnFocus() {
   if (!musicStarted || musicUserPaused || !musicAutoPaused || isWindowUnfocused()) return;
   musicAutoPaused = false;
   if (bgAudio.paused && !bgAudio.muted) {
+    ensureMusicStartTime();
     const p = bgAudio.play();
     if (p && p.catch) p.catch(() => {});
   }
@@ -58,6 +79,7 @@ function startMusic() {
   musicUserPaused = false;
   musicAutoPaused = false;
   bgAudio.muted = false;
+  ensureMusicStartTime();
   syncMusicButton();
   if (isWindowUnfocused()) {
     musicAutoPaused = true;
@@ -66,6 +88,7 @@ function startMusic() {
   const p = bgAudio.play();
   if (p && p.then) {
     p.then(() => {
+      ensureMusicStartTime();
       if (isWindowUnfocused()) {
         musicAutoPaused = !musicUserPaused && !bgAudio.muted;
         bgAudio.pause();
@@ -95,8 +118,11 @@ if (musicToggle) {
       musicUserPaused = false;
       musicAutoPaused = false;
       bgAudio.muted = false;
+      ensureMusicStartTime();
       const p = bgAudio.play();
-      if (p && p.catch) p.catch(() => {});
+      if (p && p.then) {
+        p.then(() => ensureMusicStartTime()).catch(() => {});
+      }
     } else {
       musicUserPaused = true;
       musicAutoPaused = false;
