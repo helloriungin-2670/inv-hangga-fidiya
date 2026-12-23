@@ -24,8 +24,13 @@ export const wedding = {
 export const photos = [
   { src: 'assets/gallery-1.webp', alt: 'Potret Hangga dan Fidiya dalam busana adat Jawa' },
   { src: 'assets/gallery-2.webp', alt: 'Potret Hangga dan Fidiya dengan kebaya putih dan jas resmi' },
-  { src: 'assets/gallery-3.webp', alt: 'Potret Hangga dan Fidiya berbusana beskap dan kebaya hitam' },
-  { src: 'assets/gallery-4.webp', alt: 'Potret Hangga dan Fidiya berdampingan menuju hari bahagia' }
+  { src: 'assets/gallery-3.webp', alt: 'Potret Hangga dan Fidiya berlatar marun dengan buket bunga' },
+  { src: 'assets/gallery-4.webp', alt: 'Potret Hangga dan Fidiya berbusana beskap dan kebaya hitam' },
+  { src: 'assets/gallery-5.webp', alt: 'Potret mempelai pria Hangga dalam jas upacara' },
+  { src: 'assets/gallery-6.webp', alt: 'Potret mempelai wanita Fidiya memegang buket calla lily' },
+  { src: 'assets/gallery-7.webp', alt: 'Potret kebersamaan Hangga dan Fidiya di samping rangkaian bunga' },
+  { src: 'assets/gallery-8.webp', alt: 'Potret penuh Hangga dan Fidiya berdampingan' },
+  { src: 'assets/gallery-9.webp', alt: 'Potret Hangga dan Fidiya duduk berdampingan dalam busana adat Jawa' }
 ];
 
 export const sampleWishes = [

@@ -228,13 +228,13 @@
   }
 }
 
-/* Keepsake balance for Hangga & Fidiya */
+/* Keepsake balance for Hangga & Fidiya — both centered in oval */
 .keepsake-frame {
-  left: 14%;
-  width: 43%;
+  left: 13.5%;
+  width: 44%;
 }
 .keepsake-frame .keepsake-photo {
-  object-position: 50% 15%;
+  object-position: 50% 42%;
 }
 .keepsake-rose {
   left: -2%;
@@ -326,41 +326,66 @@
   max-width: 340px;
 }
 
-/* 4-photo arched 2x2 gallery */
-.gallery-grid.gallery-grid--four {
+/* 9-photo gallery: row 1 top arch, middle rows square, last row inverted bottom arch */
+.gallery-grid.gallery-grid--nine {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  gap: 13px;
   max-width: 640px;
   margin: auto;
   align-items: stretch;
 }
-.gallery-grid.gallery-grid--four .gallery-photo {
+.gallery-grid.gallery-grid--nine .gallery-photo {
   grid-column: auto;
   width: 100%;
+  margin: 0;
   aspect-ratio: 3 / 4;
-  border-radius: 46% 46% 6px 6px;
+  border-radius: 6px;
   transform: none;
   background: #6f392d;
 }
-.gallery-grid.gallery-grid--four .gallery-photo img {
-  object-position: 50% 16%;
-}
-.gallery-grid.gallery-grid--four .gallery-photo:nth-child(3) {
-  transition-delay: 0.14s;
-}
-.gallery-grid.gallery-grid--four .gallery-photo:nth-child(4) {
-  transition-delay: 0.22s;
-}
-@media (min-width: 700px) {
-  .gallery-grid.gallery-grid--four {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 22px;
-    max-width: 620px;
+@media (max-width: 699px) {
+  .gallery-grid.gallery-grid--nine .gallery-photo:nth-child(-n+2) {
+    border-radius: 47% 47% 6px 6px;
   }
-  .gallery-grid.gallery-grid--four .gallery-photo:nth-child(2) {
+  .gallery-grid.gallery-grid--nine .gallery-photo:nth-child(9) {
+    grid-column: span 2;
+    width: 58%;
+    margin: auto;
+    border-radius: 6px 6px 47% 47%;
+  }
+}
+.gallery-grid.gallery-grid--nine .gallery-photo img {
+  object-position: 50% 15%;
+}
+.gallery-grid.gallery-grid--nine .gallery-photo.reveal:nth-child(3n+1) { transition-delay: 0s; }
+.gallery-grid.gallery-grid--nine .gallery-photo.reveal:nth-child(3n+2) { transition-delay: 0.08s; }
+.gallery-grid.gallery-grid--nine .gallery-photo.reveal:nth-child(3n) { transition-delay: 0.16s; }
+@media (min-width: 700px) {
+  .gallery-grid.gallery-grid--nine {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    max-width: 760px;
+  }
+  .gallery-grid.gallery-grid--nine .gallery-photo,
+  .gallery-grid.gallery-grid--nine .gallery-photo:nth-child(2),
+  .gallery-grid.gallery-grid--nine .gallery-photo:nth-child(3),
+  .gallery-grid.gallery-grid--nine .gallery-photo:nth-child(9) {
     transform: none;
-    border-radius: 46% 46% 6px 6px;
+    grid-column: auto;
+    width: 100%;
+    margin: 0;
+    aspect-ratio: 3 / 4;
+    border-radius: 6px;
+  }
+  .gallery-grid.gallery-grid--nine .gallery-photo:nth-child(-n+3) {
+    border-radius: 47% 47% 6px 6px;
+  }
+  .gallery-grid.gallery-grid--nine .gallery-photo:nth-child(n+4):nth-child(-n+6) {
+    border-radius: 6px;
+  }
+  .gallery-grid.gallery-grid--nine .gallery-photo:nth-child(n+7) {
+    border-radius: 6px 6px 47% 47%;
   }
   .gallery-section {
     padding-bottom: 100px;
