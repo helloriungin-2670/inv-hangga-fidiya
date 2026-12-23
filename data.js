@@ -29,8 +29,7 @@ export const photos = [
   { src: 'assets/gallery-5.webp', alt: 'Potret mempelai pria Hangga dalam jas upacara' },
   { src: 'assets/gallery-6.webp', alt: 'Potret mempelai wanita Fidiya memegang buket calla lily' },
   { src: 'assets/gallery-7.webp', alt: 'Potret kebersamaan Hangga dan Fidiya di samping rangkaian bunga' },
-  { src: 'assets/gallery-8.webp', alt: 'Potret penuh Hangga dan Fidiya berdampingan' },
-  { src: 'assets/gallery-9.webp', alt: 'Potret Hangga dan Fidiya duduk berdampingan dalam busana adat Jawa' }
+  { src: 'assets/gallery-8.webp', alt: 'Potret penuh Hangga dan Fidiya berdampingan' }
 ];
 
 export const sampleWishes = [
