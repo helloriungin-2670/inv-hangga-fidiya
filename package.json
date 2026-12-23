@@ -1,0 +1,11 @@
+{
+  "name": "inv-hangga-fidiya",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "check": "node --check app.js && node --check data.js"
+  },
+  "description": "Undangan pernikahan digital Hangga & Fidiya - Tema Classic Brown Embroidery"
+}

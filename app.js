@@ -1,0 +1,423 @@
+import { wedding, photos, sampleWishes } from './data.js';
+import './scroll-motion.js';
+
+const $ = selector => document.querySelector(selector);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cover = $('#cover');
+const main = $('#invitation');
+const scene = $('#keepsake-scene');
+const musicToggle = $('#music-toggle');
+
+let isOpen = false;
+let toastTimer;
+let lightboxIndex = 0;
+let lastPhotoTrigger;
+let visibleWishes = 3;
+
+const bgAudio = new Audio('./assets/amin-paling-serius.m4a');
+bgAudio.loop = true;
+bgAudio.volume = 0.5;
+bgAudio.preload = 'metadata';
+
+let musicStarted = false;
+let musicUserPaused = false;
+let musicAutoPaused = false;
+
+function syncMusicButton() {
+  if (!musicToggle) return;
+  const playing = !bgAudio.paused && !bgAudio.muted;
+  musicToggle.hidden = !musicStarted;
+  musicToggle.setAttribute('aria-pressed', String(playing));
+  musicToggle.setAttribute('aria-label', playing ? 'Matikan musik' : 'Aktifkan musik');
+  musicToggle.textContent = playing ? '♪' : '✕';
+}
+
+function isWindowUnfocused() {
+  return document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus());
+}
+
+function pauseMusicForUnfocus() {
+  if (!bgAudio.paused) {
+    musicAutoPaused = !musicUserPaused && !bgAudio.muted;
+    bgAudio.pause();
+  }
+}
+
+function resumeMusicOnFocus() {
+  if (!musicStarted || musicUserPaused || !musicAutoPaused || isWindowUnfocused()) return;
+  musicAutoPaused = false;
+  if (bgAudio.paused && !bgAudio.muted) {
+    const p = bgAudio.play();
+    if (p && p.catch) p.catch(() => {});
+  }
+}
+
+function startMusic() {
+  if (musicStarted) return;
+  musicStarted = true;
+  musicUserPaused = false;
+  musicAutoPaused = false;
+  bgAudio.muted = false;
+  syncMusicButton();
+  if (isWindowUnfocused()) {
+    musicAutoPaused = true;
+    return;
+  }
+  const p = bgAudio.play();
+  if (p && p.then) {
+    p.then(() => {
+      if (isWindowUnfocused()) {
+        musicAutoPaused = !musicUserPaused && !bgAudio.muted;
+        bgAudio.pause();
+      }
+    }).catch(() => {});
+  }
+}
+
+bgAudio.addEventListener('play', syncMusicButton);
+bgAudio.addEventListener('pause', syncMusicButton);
+window.addEventListener('blur', () => {
+  if (document.activeElement && document.activeElement.tagName === 'IFRAME') return;
+  pauseMusicForUnfocus();
+});
+window.addEventListener('pagehide', pauseMusicForUnfocus);
+window.addEventListener('focus', resumeMusicOnFocus);
+window.addEventListener('pageshow', resumeMusicOnFocus);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseMusicForUnfocus();
+  else resumeMusicOnFocus();
+});
+
+if (musicToggle) {
+  musicToggle.addEventListener('click', () => {
+    if (bgAudio.paused || bgAudio.muted) {
+      musicStarted = true;
+      musicUserPaused = false;
+      musicAutoPaused = false;
+      bgAudio.muted = false;
+      const p = bgAudio.play();
+      if (p && p.catch) p.catch(() => {});
+    } else {
+      musicUserPaused = true;
+      musicAutoPaused = false;
+      bgAudio.pause();
+    }
+    syncMusicButton();
+  });
+}
+
+const storageKey = 'inv-hangga-fidiya:rsvp:v1';
+let savedResponse = null;
+try {
+  const parsed = JSON.parse(localStorage.getItem(storageKey) || 'null');
+  if (parsed && typeof parsed.name === 'string') savedResponse = parsed;
+} catch {}
+
+const guest = new URLSearchParams(location.search).get('to')?.trim();
+if (guest) {
+  if ($('#cover-guest')) $('#cover-guest').textContent = guest;
+  if ($('#guest-name')) $('#guest-name').value = guest;
+}
+
+const revealObserver = new IntersectionObserver(
+  entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        revealObserver.unobserve(entry.target);
+      }
+    }
+  },
+  { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+);
+
+function showToast(message) {
+  clearTimeout(toastTimer);
+  $('#toast').textContent = message;
+  $('#toast').classList.add('is-visible');
+  toastTimer = setTimeout(() => $('#toast').classList.remove('is-visible'), 3500);
+}
+
+let openingRun = 0;
+let hasRevealed = false;
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function revealInvitation(immediate = false) {
+  if (hasRevealed) return;
+  hasRevealed = true;
+  main.inert = false;
+  main.removeAttribute('aria-hidden');
+  main.tabIndex = -1;
+  main.focus({ preventScroll: true });
+  document.body.classList.remove('is-closed');
+  cover.classList.add('is-open');
+  cover.dataset.phase = 'hero';
+  $('#skip-opening').hidden = true;
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+  setTimeout(() => {
+    cover.hidden = true;
+  }, immediate || reduced ? 20 : 800);
+  requestAnimationFrame(() => {
+    scene.classList.add('is-revealed');
+  });
+}
+
+let openStartTime = 0;
+async function openInvitation() {
+  if (isOpen) return;
+  isOpen = true;
+  openStartTime = Date.now();
+  const run = ++openingRun;
+  startMusic();
+  $('#open-invitation').disabled = true;
+  cover.classList.add('is-opening');
+  cover.dataset.phase = 'opening';
+  if (reduced) {
+    revealInvitation(true);
+    return;
+  }
+  $('#skip-opening').hidden = false;
+  await pause(850);
+  if (run !== openingRun) return;
+  cover.classList.add('is-letter-visible');
+  $('#cover-letter').removeAttribute('aria-hidden');
+  await pause(750);
+  if (run !== openingRun) return;
+  cover.dataset.phase = 'letter';
+  await pause(600);
+  if (run !== openingRun) return;
+  cover.classList.add('is-fading-black');
+  cover.dataset.phase = 'black';
+  await pause(500);
+  if (run !== openingRun) return;
+  revealInvitation();
+}
+
+function handleCoverTap(e) {
+  if (e.target.closest('#skip-opening')) return;
+  if (!isOpen) {
+    openInvitation();
+  } else if (!hasRevealed && Date.now() - openStartTime > 400) {
+    openingRun++;
+    cover.classList.add('is-fading-black');
+    revealInvitation(true);
+  }
+}
+
+cover.addEventListener('click', handleCoverTap);
+$('#skip-opening').addEventListener('click', e => {
+  e.stopPropagation();
+  startMusic();
+  openingRun++;
+  cover.classList.add('is-fading-black');
+  revealInvitation(true);
+});
+
+$('#replay-keepsake').addEventListener('click', () => {
+  if (reduced) return;
+  scene.classList.add('is-resetting');
+  scene.classList.remove('is-revealed');
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      scene.classList.remove('is-resetting');
+      scene.classList.add('is-revealed');
+    })
+  );
+});
+
+function updateCountdown() {
+  const diff = Math.max(0, new Date(wedding.start).getTime() - Date.now());
+  const seconds = Math.floor(diff / 1000);
+  const values = {
+    days: Math.floor(seconds / 86400),
+    hours: Math.floor(seconds / 3600) % 24,
+    minutes: Math.floor(seconds / 60) % 60,
+    seconds: seconds % 60
+  };
+  Object.entries(values).forEach(([key, value]) => {
+    const el = $('#count-' + key);
+    if (el) el.textContent = String(value).padStart(2, '0');
+  });
+}
+
+updateCountdown();
+const countdownTimer = setInterval(updateCountdown, 1000);
+window.addEventListener('pagehide', () => clearInterval(countdownTimer), { once: true });
+
+document.querySelectorAll('.calendar-action').forEach(button =>
+  button.addEventListener('click', () => {
+    const url = new URL('https://calendar.google.com/calendar/render');
+    Object.entries({
+      action: 'TEMPLATE',
+      text: `Pernikahan ${wedding.groom.nickname} & ${wedding.bride.nickname}`,
+      dates: '20270125T020000Z/20270125T080000Z',
+      ctz: 'Asia/Jakarta',
+      location: `${wedding.venue}, ${wedding.address}`,
+      details: `Akad Nikah 09.00 WIB & Resepsi 13.00 WIB — Undangan Pernikahan ${wedding.groom.fullName} & ${wedding.bride.fullName}.`
+    }).forEach(([key, value]) => url.searchParams.set(key, value));
+    window.open(url.href, '_blank', 'noopener,noreferrer');
+  })
+);
+
+$('#copy-account')?.addEventListener('click', async () => {
+  if (!wedding.account) return;
+  try {
+    await navigator.clipboard.writeText(wedding.account);
+    showToast('Nomor rekening berhasil disalin.');
+  } catch {
+    showToast('Nomor rekening: ' + wedding.account);
+  }
+});
+
+function showPhoto(index) {
+  lightboxIndex = (index + photos.length) % photos.length;
+  const img = $('#lightbox-photo');
+  img.classList.add('is-swapping');
+  setTimeout(() => {
+    img.src = photos[lightboxIndex].src;
+    img.alt = photos[lightboxIndex].alt;
+    $('#photo-count').textContent = `${lightboxIndex + 1} / ${photos.length}`;
+    img.classList.remove('is-swapping');
+  }, 120);
+}
+
+document.querySelectorAll('[data-photo]').forEach(button =>
+  button.addEventListener('click', () => {
+    lastPhotoTrigger = button;
+    const idx = (Number(button.dataset.photo) + photos.length) % photos.length;
+    lightboxIndex = idx;
+    $('#lightbox-photo').src = photos[idx].src;
+    $('#lightbox-photo').alt = photos[idx].alt;
+    $('#photo-count').textContent = `${idx + 1} / ${photos.length}`;
+    $('#photo-dialog').showModal();
+  })
+);
+
+function closePhoto() {
+  $('#photo-dialog').close();
+  lastPhotoTrigger?.focus({ preventScroll: true });
+}
+
+$('#close-photo').addEventListener('click', closePhoto);
+$('#prev-photo').addEventListener('click', () => showPhoto(lightboxIndex - 1));
+$('#next-photo').addEventListener('click', () => showPhoto(lightboxIndex + 1));
+$('#photo-dialog').addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    showPhoto(lightboxIndex - 1);
+  }
+  if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    showPhoto(lightboxIndex + 1);
+  }
+});
+$('#photo-dialog').addEventListener('close', () => lastPhotoTrigger?.focus({ preventScroll: true }));
+
+function syncAttendance() {
+  const attending = $('input[name="attendance"]:checked').value === 'yes';
+  $('#guest-count-field').hidden = !attending;
+  $('#guest-count').disabled = !attending;
+}
+
+document.querySelectorAll('input[name="attendance"]').forEach(input =>
+  input.addEventListener('change', syncAttendance)
+);
+
+function prefill(response) {
+  $('#guest-name').value = response.name;
+  $('input[name="attendance"][value="' + (response.attendance === 'no' ? 'no' : 'yes') + '"]').checked = true;
+  $('#guest-count').value = String(response.pax || 1);
+  $('#guest-message').value = response.message || '';
+  syncAttendance();
+}
+
+if (savedResponse) prefill(savedResponse);
+
+function renderWishes() {
+  const rows = [...(savedResponse?.message ? [savedResponse] : []), ...sampleWishes];
+  $('#wishes-list').replaceChildren();
+  for (const row of rows.slice(0, visibleWishes)) {
+    const article = document.createElement('article');
+    article.className = 'wish';
+    const head = document.createElement('div');
+    head.className = 'wish-heading';
+    const name = document.createElement('h4');
+    name.textContent = row.name;
+    const time = document.createElement('time');
+    time.dateTime = row.date;
+    time.textContent = new Date(row.date).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    });
+    head.append(name, time);
+    const text = document.createElement('p');
+    text.textContent = row.message;
+    article.append(head, text);
+    $('#wishes-list').append(article);
+  }
+  $('#more-wishes').hidden = rows.length <= visibleWishes;
+}
+
+renderWishes();
+$('#more-wishes').addEventListener('click', () => {
+  visibleWishes += 3;
+  renderWishes();
+});
+
+$('#rsvp-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (!form.reportValidity()) return;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  submit.textContent = 'Mengirim konfirmasi…';
+
+  const values = new FormData(form);
+  const response = {
+    name: String(values.get('name')).trim(),
+    attendance: values.get('attendance'),
+    pax: Number(values.get('pax') || 1),
+    message: String(values.get('message') || '').trim(),
+    date: new Date().toISOString()
+  };
+
+  if (!response.name) {
+    submit.disabled = false;
+    submit.textContent = 'Kirim Konfirmasi';
+    $('#guest-name').focus();
+    return;
+  }
+
+  await new Promise(resolve => setTimeout(resolve, 400));
+  savedResponse = response;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(response));
+  } catch {}
+
+  renderWishes();
+  $('#success-name').textContent = response.name;
+  $('#success-message').textContent =
+    response.attendance === 'yes'
+      ? 'Merupakan kebahagiaan bagi kami menantikan kehadiran Anda di Tegal. Terima kasih atas doa terbaiknya!'
+      : 'Terima kasih telah mengonfirmasi. Doa dan restu Anda sangat berarti bagi kami.';
+  form.hidden = true;
+  $('#rsvp-success').hidden = false;
+  $('#rsvp-success').focus({ preventScroll: true });
+  if (window.ttq) window.ttq.track('CompleteRegistration', { content_name: 'RSVP' });
+  if (window.fbq) window.fbq('track', 'CompleteRegistration', { content_name: 'RSVP' });
+  showToast('Konfirmasi kehadiran berhasil disimpan.');
+  submit.disabled = false;
+  submit.textContent = 'Kirim Konfirmasi';
+});
+
+$('#edit-rsvp').addEventListener('click', () => {
+  $('#rsvp-success').hidden = true;
+  $('#rsvp-form').hidden = false;
+  $('#guest-name').focus({ preventScroll: true });
+});
+
+$('#open-invitation').disabled = false;
+document.documentElement.dataset.invitationReady = 'true';
+window.dispatchEvent(new Event('wedding-ready'));
