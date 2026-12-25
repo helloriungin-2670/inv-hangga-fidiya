@@ -1,4 +1,4 @@
-import { wedding, photos, sampleWishes } from './data.js';
+import { wedding, photos, sampleWishes } from './data.js?v=20261225';
 import './scroll-motion.js';
 
 const $ = selector => document.querySelector(selector);
@@ -7,12 +7,13 @@ const cover = $('#cover');
 const main = $('#invitation');
 const scene = $('#keepsake-scene');
 const musicToggle = $('#music-toggle');
+const RSVP_ENDPOINT = wedding.rsvpEndpoint || '';
 
 let isOpen = false;
 let toastTimer;
 let lightboxIndex = 0;
 let lastPhotoTrigger;
-let visibleWishes = 3;
+let visibleWishes = 5;
 
 const bgAudio = new Audio('./assets/masa-ini-nanti.m4a?v=20261224');
 bgAudio.loop = true;
@@ -107,16 +108,26 @@ if (musicToggle) {
 }
 
 const storageKey = 'inv-hangga-fidiya:rsvp:v1';
+const wishesCacheKey = 'inv-hangga-fidiya:wishes:v1';
 let savedResponse = null;
+let remoteWishes = null;
 try {
   const parsed = JSON.parse(localStorage.getItem(storageKey) || 'null');
   if (parsed && typeof parsed.name === 'string') savedResponse = parsed;
 } catch {}
+try {
+  const cached = JSON.parse(localStorage.getItem(wishesCacheKey) || 'null');
+  if (Array.isArray(cached)) remoteWishes = cached;
+} catch {}
 
-const guest = new URLSearchParams(location.search).get('to')?.trim();
-if (guest) {
-  if ($('#cover-guest')) $('#cover-guest').textContent = guest;
-  if ($('#guest-name')) $('#guest-name').value = guest;
+const params = new URLSearchParams(location.search);
+const guestParam = params.get('to')?.trim() || '';
+const uidParam = params.get('uid')?.trim() || '';
+let originalGuestName = guestParam;
+
+if (guestParam) {
+  if ($('#cover-guest')) $('#cover-guest').textContent = guestParam;
+  if ($('#guest-name')) $('#guest-name').value = guestParam;
 }
 
 const revealObserver = new IntersectionObserver(
@@ -324,44 +335,138 @@ document.querySelectorAll('input[name="attendance"]').forEach(input =>
 );
 
 function prefill(response) {
-  $('#guest-name').value = response.name;
+  $('#guest-name').value = response.wishName || response.name || '';
   $('input[name="attendance"][value="' + (response.attendance === 'no' ? 'no' : 'yes') + '"]').checked = true;
-  $('#guest-count').value = String(response.pax || 1);
+  $('#guest-count').value = String(Math.min(4, Math.max(1, Number(response.pax || 1))));
   $('#guest-message').value = response.message || '';
   syncAttendance();
 }
 
-if (savedResponse) prefill(savedResponse);
+if (savedResponse && (!uidParam || savedResponse.uid === uidParam)) {
+  prefill(savedResponse);
+  if (guestParam && !savedResponse.wishName) $('#guest-name').value = guestParam;
+}
+
+async function lookupGuestByUid(uid) {
+  if (!RSVP_ENDPOINT || !uid) return;
+  try {
+    const sep = RSVP_ENDPOINT.includes('?') ? '&' : '?';
+    const res = await fetch(`${RSVP_ENDPOINT}${sep}uid=${encodeURIComponent(uid)}&_t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !data.found) return;
+    const officialName = (data.officialName || data.guestName || data.name || '').trim();
+    if (officialName) {
+      originalGuestName = officialName;
+      if ($('#cover-guest')) $('#cover-guest').textContent = officialName;
+    }
+    const formName = (data.wishName || '').trim() || officialName;
+    if (formName) $('#guest-name').value = formName;
+    if (data.attendance === 'attending' || data.attendance === 'not_attending') {
+      $('input[name="attendance"][value="' + (data.attendance === 'not_attending' ? 'no' : 'yes') + '"]').checked = true;
+      syncAttendance();
+    }
+    if (data.pax || data.guestCount) {
+      const p = Number(data.pax || data.guestCount);
+      if (p >= 1 && p <= 4) $('#guest-count').value = String(p);
+    }
+    if (typeof data.message === 'string' && data.message.trim()) {
+      $('#guest-message').value = data.message.trim();
+    }
+  } catch (err) {
+    console.warn('Guest UID lookup failed:', err);
+  }
+}
 
 function renderWishes() {
-  const rows = [...(savedResponse?.message ? [savedResponse] : []), ...sampleWishes];
-  $('#wishes-list').replaceChildren();
+  const source = Array.isArray(remoteWishes)
+    ? remoteWishes
+    : [...(savedResponse?.message ? [savedResponse] : []), ...sampleWishes];
+  const rows = source.filter(row => row && typeof row.message === 'string' && row.message.trim().length > 0);
+  const list = $('#wishes-list');
+  list.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'wishes-empty';
+    empty.textContent = 'Belum ada ucapan. Jadilah yang pertama mengirimkan doa hangat untuk Hangga & Fidiya.';
+    list.append(empty);
+    $('#more-wishes').hidden = true;
+    return;
+  }
   for (const row of rows.slice(0, visibleWishes)) {
     const article = document.createElement('article');
     article.className = 'wish';
     const head = document.createElement('div');
     head.className = 'wish-heading';
     const name = document.createElement('h4');
-    name.textContent = row.name;
-    const time = document.createElement('time');
-    time.dateTime = row.date;
-    time.textContent = new Date(row.date).toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    });
-    head.append(name, time);
+    name.textContent = ((row.wishName && String(row.wishName).trim()) || row.displayName || row.name || 'Tamu').trim();
+    head.append(name);
+    if (row.date) {
+      const d = new Date(row.date);
+      if (!Number.isNaN(d.getTime())) {
+        const time = document.createElement('time');
+        time.dateTime = row.date;
+        time.textContent = d.toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        });
+        head.append(time);
+      }
+    }
     const text = document.createElement('p');
     text.textContent = row.message;
     article.append(head, text);
-    $('#wishes-list').append(article);
+    list.append(article);
   }
   $('#more-wishes').hidden = rows.length <= visibleWishes;
 }
 
+async function fetchRemoteWishes() {
+  if (!RSVP_ENDPOINT) {
+    renderWishes();
+    return;
+  }
+  try {
+    const sep = RSVP_ENDPOINT.includes('?') ? '&' : '?';
+    const res = await fetch(`${RSVP_ENDPOINT}${sep}_t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    });
+    if (!res.ok) return;
+    const rawList = await res.json();
+    if (!Array.isArray(rawList)) return;
+    const mapped = rawList
+      .map(item => ({
+        uid: item.uid || item.id || '',
+        name: ((item.wishName && String(item.wishName).trim()) || item.name || item.guestName || 'Tamu').trim(),
+        message: String(item.message || item.rsvp_message || '').trim(),
+        date: item.createdAt || item.created_at || '',
+        attendance: item.rsvpStatus === 'attending' || item.attendance === 'yes' ? 'yes' : 'no'
+      }))
+      .filter(item => item.message.length > 0);
+    remoteWishes = mapped;
+    try {
+      localStorage.setItem(wishesCacheKey, JSON.stringify(mapped));
+    } catch {}
+    renderWishes();
+  } catch (err) {
+    console.warn('Could not fetch wishes from Google Sheet:', err);
+    renderWishes();
+  }
+}
+
 renderWishes();
+fetchRemoteWishes();
+if (uidParam) lookupGuestByUid(uidParam);
+
 $('#more-wishes').addEventListener('click', () => {
-  visibleWishes += 3;
+  visibleWishes += 5;
   renderWishes();
 });
 
@@ -371,43 +476,91 @@ $('#rsvp-form').addEventListener('submit', async event => {
   if (!form.reportValidity()) return;
   const submit = form.querySelector('button[type="submit"]');
   if (submit.disabled) return;
-  submit.disabled = true;
-  submit.textContent = 'Mengirim konfirmasi…';
 
   const values = new FormData(form);
-  const response = {
-    name: String(values.get('name')).trim(),
-    attendance: values.get('attendance'),
-    pax: Number(values.get('pax') || 1),
-    message: String(values.get('message') || '').trim(),
-    date: new Date().toISOString()
-  };
+  const currentName = String(values.get('name') || '').trim();
+  const attendance = values.get('attendance') === 'no' ? 'no' : 'yes';
+  const attending = attendance === 'yes';
+  const pax = attending ? Number(values.get('pax') || 1) : 0;
+  const message = String(values.get('message') || '').trim();
 
-  if (!response.name) {
-    submit.disabled = false;
-    submit.textContent = 'Kirim Konfirmasi';
+  if (!currentName) {
     $('#guest-name').focus();
     return;
   }
 
-  await new Promise(resolve => setTimeout(resolve, 400));
+  submit.disabled = true;
+  submit.textContent = 'Mengirim…';
+
+  const officialName = (originalGuestName || guestParam || '').trim();
+  const isNameChanged = Boolean(officialName && officialName.toLowerCase() !== currentName.toLowerCase());
+  const activeUid =
+    uidParam || (savedResponse?.uid && (!officialName || savedResponse.originalName === officialName) ? savedResponse.uid : undefined);
+
+  const payload = {
+    uid: activeUid,
+    name: officialName || currentName,
+    guestName: officialName || currentName,
+    wishName: isNameChanged ? currentName : '',
+    senderName: currentName,
+    attendance,
+    rsvpStatus: attending ? 'attending' : 'not_attending',
+    guestCount: pax,
+    guest_count: pax,
+    pax,
+    message,
+    rsvp_message: message
+  };
+
+  let returnedUid = activeUid || '';
+  if (RSVP_ENDPOINT) {
+    try {
+      const res = await fetch(RSVP_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const result = await res.json().catch(() => ({ status: 'success' }));
+      if (result && result.status === 'error') throw new Error(result.message || 'Gagal menyimpan RSVP');
+      if (result?.data?.uid) returnedUid = String(result.data.uid);
+    } catch (err) {
+      console.error('RSVP POST failed:', err);
+      showToast('Gagal mengirim konfirmasi. Mohon periksa koneksi dan coba lagi.');
+      submit.disabled = false;
+      submit.textContent = 'Kirim Konfirmasi';
+      return;
+    }
+  }
+
+  const response = {
+    uid: returnedUid,
+    name: officialName || currentName,
+    originalName: officialName || currentName,
+    wishName: isNameChanged ? currentName : '',
+    displayName: currentName,
+    attendance,
+    pax: attending ? pax : 1,
+    message,
+    date: new Date().toISOString()
+  };
   savedResponse = response;
   try {
     localStorage.setItem(storageKey, JSON.stringify(response));
   } catch {}
 
-  renderWishes();
-  $('#success-name').textContent = response.name;
-  $('#success-message').textContent =
-    response.attendance === 'yes'
-      ? 'Merupakan kebahagiaan bagi kami menantikan kehadiran Anda di Tegal. Terima kasih atas doa terbaiknya!'
-      : 'Terima kasih telah mengonfirmasi. Doa dan restu Anda sangat berarti bagi kami.';
+  await fetchRemoteWishes();
+
+  $('#success-name').textContent = currentName;
+  $('#success-message').textContent = attending
+    ? 'Merupakan kebahagiaan bagi kami menantikan kehadiran Anda di Tegal. Terima kasih atas doa terbaiknya!'
+    : 'Terima kasih telah mengonfirmasi. Doa dan restu Anda sangat berarti bagi kami.';
   form.hidden = true;
   $('#rsvp-success').hidden = false;
   $('#rsvp-success').focus({ preventScroll: true });
   if (window.ttq) window.ttq.track('CompleteRegistration', { content_name: 'RSVP' });
   if (window.fbq) window.fbq('track', 'CompleteRegistration', { content_name: 'RSVP' });
-  showToast('Konfirmasi kehadiran berhasil disimpan.');
+  showToast('Terima kasih! Konfirmasi kehadiran & ucapan Anda telah tersimpan.');
   submit.disabled = false;
   submit.textContent = 'Kirim Konfirmasi';
 });

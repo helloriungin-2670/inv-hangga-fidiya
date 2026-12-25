@@ -1,6 +1,7 @@
 export const wedding = {
   theme: 'Wedding Embroidery',
   demo: false,
+  url: 'https://hangga-fidiya.riungin.my.id',
   groom: {
     nickname: 'Hangga',
     fullName: 'Hangga Pradana, S.H.',
@@ -18,7 +19,8 @@ export const wedding = {
   end: '2027-01-25T15:00:00+07:00',
   venue: 'Kediaman Mempelai Wanita',
   address: 'Desa Bangun Galih RT 09 RW 01, Kec. Kramat, Kab. Tegal',
-  mapsUrl: 'https://maps.app.goo.gl/DdC27ohLQHfwEjRm8'
+  mapsUrl: 'https://maps.app.goo.gl/DdC27ohLQHfwEjRm8',
+  rsvpEndpoint: 'https://script.google.com/macros/s/AKfycbxLtM42VJIvd4eJgthinOpl1b9Ai96vMH-iWTJNgTu5VHgdiWSfH2vCh5Bs2hPxWUcm/exec'
 };
 
 export const photos = [
@@ -32,15 +34,4 @@ export const photos = [
   { src: 'assets/gallery-8.webp', alt: 'Potret penuh Hangga dan Fidiya berdampingan' }
 ];
 
-export const sampleWishes = [
-  {
-    name: 'Keluarga Besar Purbo Waseso',
-    message: 'Barakallahu lakuma wa baraka alaikuma wa jamaa bainakuma fi khair. Semoga Hangga dan Fidiya senantiasa diberkahi dalam membangun keluarga sakinah, mawaddah, warahmah.',
-    date: '2026-12-20T09:00:00+07:00'
-  },
-  {
-    name: 'Keluarga Besar Abu Syeri',
-    message: 'Selamat menempuh hidup baru untuk Fidiya dan Hangga. Semoga langkah menuju halal ini menjadi awal perjalanan yang penuh rahmat dan kebahagiaan.',
-    date: '2026-12-19T14:30:00+07:00'
-  }
-];
+export const sampleWishes = [];
