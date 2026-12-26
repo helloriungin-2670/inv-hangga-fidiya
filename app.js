@@ -1,1 +1,576 @@
-"use strict";import{wedding as l,photos as f,sampleWishes as oe}from"./data.js?v=20261225";import"./scroll-motion.js";const t=e=>document.querySelector(e),O=matchMedia("(prefers-reduced-motion: reduce)").matches,d=t("#cover"),C=t("#invitation"),S=t("#keepsake-scene"),w=t("#music-toggle"),h=l.rsvpEndpoint||"";let q=!1,Z,g=0,_,U=5;const i=new Audio("./assets/masa-ini-nanti.m4a?v=20261224");i.loop=!0,i.volume=.5,i.preload="none";let x=!1,E=!1,p=!1;function P(){if(!w)return;const e=!i.paused&&!i.muted;w.hidden=!x,w.setAttribute("aria-pressed",String(e)),w.setAttribute("aria-label",e?"Matikan musik":"Aktifkan musik"),w.textContent=e?"\u266A":"\u2715"}function F(){return document.hidden||typeof document.hasFocus=="function"&&!document.hasFocus()}function G(){i.paused||(p=!E&&!i.muted,i.pause())}function W(){if(!(!x||E||!p||F())&&(p=!1,i.paused&&!i.muted)){const e=i.play();e&&e.catch&&e.catch(()=>{})}}function z(){if(x)return;if(x=!0,E=!1,p=!1,i.muted=!1,P(),F()){p=!0;return}const e=i.play();e&&e.then&&e.then(()=>{F()&&(p=!E&&!i.muted,i.pause())}).catch(()=>{})}i.addEventListener("play",P),i.addEventListener("pause",P),window.addEventListener("blur",()=>{document.activeElement&&document.activeElement.tagName==="IFRAME"||G()}),window.addEventListener("pagehide",G),window.addEventListener("focus",W),window.addEventListener("pageshow",W),document.addEventListener("visibilitychange",()=>{document.hidden?G():W()}),w&&w.addEventListener("click",()=>{if(i.paused||i.muted){x=!0,E=!1,p=!1,i.muted=!1;const e=i.play();e&&e.catch&&e.catch(()=>{})}else E=!0,p=!1,i.pause();P()});const Q="inv-hangga-fidiya:rsvp:v1",X="inv-hangga-fidiya:wishes:v1";let m=null,I=null;try{const e=JSON.parse(localStorage.getItem(Q)||"null");e&&typeof e.name=="string"&&(m=e)}catch{}try{const e=JSON.parse(localStorage.getItem(X)||"null");Array.isArray(e)&&(I=e)}catch{}const Y=new URLSearchParams(location.search),y=Y.get("to")?.trim()||"",T=Y.get("uid")?.trim()||"";let ee=y;y&&(t("#cover-guest")&&(t("#cover-guest").textContent=y),t("#guest-name")&&(t("#guest-name").value=y));const te=new IntersectionObserver(e=>{for(const n of e)n.isIntersecting&&(n.target.classList.add("is-visible"),te.unobserve(n.target))},{threshold:.08,rootMargin:"0px 0px -30px 0px"});function M(e){clearTimeout(Z),t("#toast").textContent=e,t("#toast").classList.add("is-visible"),Z=setTimeout(()=>t("#toast").classList.remove("is-visible"),3500)}let k=0,j=!1;const $=e=>new Promise(n=>setTimeout(n,e));async function R(e=!1){j||(j=!0,C.inert=!1,C.removeAttribute("aria-hidden"),C.tabIndex=-1,C.focus({preventScroll:!0}),document.body.classList.remove("is-closed"),d.classList.add("is-open"),d.dataset.phase="hero",t("#skip-opening").hidden=!0,document.querySelectorAll(".reveal").forEach(n=>te.observe(n)),setTimeout(()=>{d.hidden=!0},e||O?20:800),requestAnimationFrame(()=>{S.classList.add("is-revealed")}))}let ae=0;async function re(){if(q)return;q=!0,ae=Date.now();const e=++k;if(z(),t("#open-invitation").disabled=!0,d.classList.add("is-opening"),d.dataset.phase="opening",O){R(!0);return}t("#skip-opening").hidden=!1,await $(850),e===k&&(d.classList.add("is-letter-visible"),t("#cover-letter").removeAttribute("aria-hidden"),await $(750),e===k&&(d.dataset.phase="letter",await $(600),e===k&&(d.classList.add("is-fading-black"),d.dataset.phase="black",await $(500),e===k&&R())))}function ce(e){e.target.closest("#skip-opening")||(q?!j&&Date.now()-ae>400&&(k++,d.classList.add("is-fading-black"),R(!0)):re())}d.addEventListener("click",ce),t("#skip-opening").addEventListener("click",e=>{e.stopPropagation(),z(),k++,d.classList.add("is-fading-black"),R(!0)}),t("#replay-keepsake").addEventListener("click",()=>{O||(S.classList.add("is-resetting"),S.classList.remove("is-revealed"),requestAnimationFrame(()=>requestAnimationFrame(()=>{S.classList.remove("is-resetting"),S.classList.add("is-revealed")})))});function ne(){const e=Math.max(0,new Date(l.start).getTime()-Date.now()),n=Math.floor(e/1e3),o={days:Math.floor(n/86400),hours:Math.floor(n/3600)%24,minutes:Math.floor(n/60)%60,seconds:n%60};Object.entries(o).forEach(([a,s])=>{const r=t("#count-"+a);r&&(r.textContent=String(s).padStart(2,"0"))})}ne();const de=setInterval(ne,1e3);window.addEventListener("pagehide",()=>clearInterval(de),{once:!0}),document.querySelectorAll(".calendar-action").forEach(e=>e.addEventListener("click",()=>{const n=new URL("https://calendar.google.com/calendar/render");Object.entries({action:"TEMPLATE",text:`Pernikahan ${l.groom.nickname} & ${l.bride.nickname}`,dates:"20270125T020000Z/20270125T080000Z",ctz:"Asia/Jakarta",location:`${l.venue}, ${l.address}`,details:`Akad Nikah 09.00 WIB & Resepsi 13.00 WIB \u2014 Undangan Pernikahan ${l.groom.fullName} & ${l.bride.fullName}.`}).forEach(([o,a])=>n.searchParams.set(o,a)),window.open(n.href,"_blank","noopener,noreferrer")})),t("#copy-account")?.addEventListener("click",async()=>{if(l.account)try{await navigator.clipboard.writeText(l.account),M("Nomor rekening berhasil disalin.")}catch{M("Nomor rekening: "+l.account)}});function D(e){g=(e+f.length)%f.length;const n=t("#lightbox-photo");n.classList.add("is-swapping"),setTimeout(()=>{n.src=f[g].src,n.alt=f[g].alt,t("#photo-count").textContent=`${g+1} / ${f.length}`,n.classList.remove("is-swapping")},120)}document.querySelectorAll("[data-photo]").forEach(e=>e.addEventListener("click",()=>{_=e;const n=(Number(e.dataset.photo)+f.length)%f.length;g=n,t("#lightbox-photo").src=f[n].src,t("#lightbox-photo").alt=f[n].alt,t("#photo-count").textContent=`${n+1} / ${f.length}`,t("#photo-dialog").showModal()}));function ue(){t("#photo-dialog").close(),_?.focus({preventScroll:!0})}t("#close-photo").addEventListener("click",ue),t("#prev-photo").addEventListener("click",()=>D(g-1)),t("#next-photo").addEventListener("click",()=>D(g+1)),t("#photo-dialog").addEventListener("keydown",e=>{e.key==="ArrowLeft"&&(e.preventDefault(),D(g-1)),e.key==="ArrowRight"&&(e.preventDefault(),D(g+1))}),t("#photo-dialog").addEventListener("close",()=>_?.focus({preventScroll:!0}));function J(){const e=t('input[name="attendance"]:checked').value==="yes";t("#guest-count-field").hidden=!e,t("#guest-count").disabled=!e}document.querySelectorAll('input[name="attendance"]').forEach(e=>e.addEventListener("change",J));function le(e){t("#guest-name").value=e.wishName||e.name||"",t('input[name="attendance"][value="'+(e.attendance==="no"?"no":"yes")+'"]').checked=!0,t("#guest-count").value=String(Math.min(4,Math.max(1,Number(e.pax||1)))),t("#guest-message").value=e.message||"",J()}m&&(!T||m.uid===T)&&(le(m),y&&!m.wishName&&(t("#guest-name").value=y));async function me(e){if(!(!h||!e))try{const n=h.includes("?")?"&":"?",o=await fetch(`${h}${n}uid=${encodeURIComponent(e)}&_t=${Date.now()}`,{method:"GET",cache:"no-store",headers:{Accept:"application/json"}});if(!o.ok)return;const a=await o.json();if(!a||!a.found)return;const s=(a.officialName||a.guestName||a.name||"").trim();s&&(ee=s,t("#cover-guest")&&(t("#cover-guest").textContent=s));const r=(a.wishName||"").trim()||s;if(r&&(t("#guest-name").value=r),(a.attendance==="attending"||a.attendance==="not_attending")&&(t('input[name="attendance"][value="'+(a.attendance==="not_attending"?"no":"yes")+'"]').checked=!0,J()),a.pax||a.guestCount){const u=Number(a.pax||a.guestCount);u>=1&&u<=4&&(t("#guest-count").value=String(u))}typeof a.message=="string"&&a.message.trim()&&(t("#guest-message").value=a.message.trim())}catch(n){console.warn("Guest UID lookup failed:",n)}}function A(){const n=(Array.isArray(I)?I:[...m?.message?[m]:[],...oe]).filter(a=>a&&typeof a.message=="string"&&a.message.trim().length>0),o=t("#wishes-list");if(o.replaceChildren(),!n.length){const a=document.createElement("p");a.className="wishes-empty",a.textContent="Belum ada ucapan. Jadilah yang pertama mengirimkan doa hangat untuk Hangga & Fidiya.",o.append(a),t("#more-wishes").hidden=!0;return}for(const a of n.slice(0,U)){const s=document.createElement("article");s.className="wish";const r=document.createElement("div");r.className="wish-heading";const u=document.createElement("h4");if(u.textContent=(a.wishName&&String(a.wishName).trim()||a.displayName||a.name||"Tamu").trim(),r.append(u),a.date){const b=new Date(a.date);if(!Number.isNaN(b.getTime())){const c=document.createElement("time");c.dateTime=a.date,c.textContent=b.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}),r.append(c)}}const v=document.createElement("p");v.textContent=a.message,s.append(r,v),o.append(s)}t("#more-wishes").hidden=n.length<=U}async function se(){if(!h){A();return}try{const e=h.includes("?")?"&":"?",n=await fetch(`${h}${e}_t=${Date.now()}`,{method:"GET",cache:"no-store",headers:{Accept:"application/json"}});if(!n.ok)return;const o=await n.json();if(!Array.isArray(o))return;const a=o.map(s=>({uid:s.uid||s.id||"",name:(s.wishName&&String(s.wishName).trim()||s.name||s.guestName||"Tamu").trim(),message:String(s.message||s.rsvp_message||"").trim(),date:s.createdAt||s.created_at||"",attendance:s.rsvpStatus==="attending"||s.attendance==="yes"?"yes":"no"})).filter(s=>s.message.length>0);I=a;try{localStorage.setItem(X,JSON.stringify(a))}catch{}A()}catch(e){console.warn("Could not fetch wishes from Google Sheet:",e),A()}}A(),se(),T&&me(T),t("#more-wishes").addEventListener("click",()=>{U+=5,A()}),t("#rsvp-form").addEventListener("submit",async e=>{e.preventDefault();const n=e.currentTarget;if(!n.reportValidity())return;const o=n.querySelector('button[type="submit"]');if(o.disabled)return;const a=new FormData(n),s=String(a.get("name")||"").trim(),r=a.get("attendance")==="no"?"no":"yes",u=r==="yes",v=u?Number(a.get("pax")||1):0,b=String(a.get("message")||"").trim();if(!s){t("#guest-name").focus();return}o.disabled=!0,o.textContent="Mengirim\u2026";const c=(ee||y||"").trim(),K=!!(c&&c.toLowerCase()!==s.toLowerCase()),B=T||(m?.uid&&(!c||m.originalName===c)?m.uid:void 0),ie={uid:B,name:c||s,guestName:c||s,wishName:K?s:"",senderName:s,attendance:r,rsvpStatus:u?"attending":"not_attending",guestCount:v,guest_count:v,pax:v,message:b,rsvp_message:b};let V=B||"";if(h)try{const L=await fetch(h,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(ie)});if(!L.ok)throw new Error(`HTTP ${L.status}`);const N=await L.json().catch(()=>({status:"success"}));if(N&&N.status==="error")throw new Error(N.message||"Gagal menyimpan RSVP");N?.data?.uid&&(V=String(N.data.uid))}catch(L){console.error("RSVP POST failed:",L),M("Gagal mengirim konfirmasi. Mohon periksa koneksi dan coba lagi."),o.disabled=!1,o.textContent="Kirim Konfirmasi";return}const H={uid:V,name:c||s,originalName:c||s,wishName:K?s:"",displayName:s,attendance:r,pax:u?v:1,message:b,date:new Date().toISOString()};m=H;try{localStorage.setItem(Q,JSON.stringify(H))}catch{}await se(),t("#success-name").textContent=s,t("#success-message").textContent=u?"Merupakan kebahagiaan bagi kami menantikan kehadiran Anda di Tegal. Terima kasih atas doa terbaiknya!":"Terima kasih telah mengonfirmasi. Doa dan restu Anda sangat berarti bagi kami.",n.hidden=!0,t("#rsvp-success").hidden=!1,t("#rsvp-success").focus({preventScroll:!0}),window.ttq&&window.ttq.track("CompleteRegistration",{content_name:"RSVP"}),window.fbq&&window.fbq("track","CompleteRegistration",{content_name:"RSVP"}),M("Terima kasih! Konfirmasi kehadiran & ucapan Anda telah tersimpan."),o.disabled=!1,o.textContent="Kirim Konfirmasi"}),t("#edit-rsvp").addEventListener("click",()=>{t("#rsvp-success").hidden=!0,t("#rsvp-form").hidden=!1,t("#guest-name").focus({preventScroll:!0})}),t("#open-invitation").disabled=!1,document.documentElement.dataset.invitationReady="true",window.dispatchEvent(new Event("wedding-ready"));
+import { wedding, photos, sampleWishes } from './data.js?v=20261225';
+import './scroll-motion.js';
+
+const $ = selector => document.querySelector(selector);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cover = $('#cover');
+const main = $('#invitation');
+const scene = $('#keepsake-scene');
+const musicToggle = $('#music-toggle');
+const RSVP_ENDPOINT = wedding.rsvpEndpoint || '';
+
+let isOpen = false;
+let toastTimer;
+let lightboxIndex = 0;
+let lastPhotoTrigger;
+let visibleWishes = 5;
+
+const bgAudio = new Audio('./assets/masa-ini-nanti.m4a?v=20261224');
+bgAudio.loop = true;
+bgAudio.volume = 0.5;
+bgAudio.preload='none';
+
+let musicStarted = false;
+let musicUserPaused = false;
+let musicAutoPaused = false;
+
+function syncMusicButton() {
+  if (!musicToggle) return;
+  const playing = !bgAudio.paused && !bgAudio.muted;
+  musicToggle.hidden = !musicStarted;
+  musicToggle.setAttribute('aria-pressed', String(playing));
+  musicToggle.setAttribute('aria-label', playing ? 'Matikan musik' : 'Aktifkan musik');
+  musicToggle.textContent = playing ? '♪' : '✕';
+}
+
+function isWindowUnfocused() {
+  return document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus());
+}
+
+function pauseMusicForUnfocus() {
+  if (!bgAudio.paused) {
+    musicAutoPaused = !musicUserPaused && !bgAudio.muted;
+    bgAudio.pause();
+  }
+}
+
+function resumeMusicOnFocus() {
+  if (!musicStarted || musicUserPaused || !musicAutoPaused || isWindowUnfocused()) return;
+  musicAutoPaused = false;
+  if (bgAudio.paused && !bgAudio.muted) {
+    const p = bgAudio.play();
+    if (p && p.catch) p.catch(() => {});
+  }
+}
+
+function startMusic() {
+  if (musicStarted) return;
+  musicStarted = true;
+  musicUserPaused = false;
+  musicAutoPaused = false;
+  bgAudio.muted = false;
+  syncMusicButton();
+  if (isWindowUnfocused()) {
+    musicAutoPaused = true;
+    return;
+  }
+  const p = bgAudio.play();
+  if (p && p.then) {
+    p.then(() => {
+      if (isWindowUnfocused()) {
+        musicAutoPaused = !musicUserPaused && !bgAudio.muted;
+        bgAudio.pause();
+      }
+    }).catch(() => {});
+  }
+}
+
+bgAudio.addEventListener('play', syncMusicButton);
+bgAudio.addEventListener('pause', syncMusicButton);
+window.addEventListener('blur', () => {
+  if (document.activeElement && document.activeElement.tagName === 'IFRAME') return;
+  pauseMusicForUnfocus();
+});
+window.addEventListener('pagehide', pauseMusicForUnfocus);
+window.addEventListener('focus', resumeMusicOnFocus);
+window.addEventListener('pageshow', resumeMusicOnFocus);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseMusicForUnfocus();
+  else resumeMusicOnFocus();
+});
+
+if (musicToggle) {
+  musicToggle.addEventListener('click', () => {
+    if (bgAudio.paused || bgAudio.muted) {
+      musicStarted = true;
+      musicUserPaused = false;
+      musicAutoPaused = false;
+      bgAudio.muted = false;
+      const p = bgAudio.play();
+      if (p && p.catch) p.catch(() => {});
+    } else {
+      musicUserPaused = true;
+      musicAutoPaused = false;
+      bgAudio.pause();
+    }
+    syncMusicButton();
+  });
+}
+
+const storageKey = 'inv-hangga-fidiya:rsvp:v1';
+const wishesCacheKey = 'inv-hangga-fidiya:wishes:v1';
+let savedResponse = null;
+let remoteWishes = null;
+try {
+  const parsed = JSON.parse(localStorage.getItem(storageKey) || 'null');
+  if (parsed && typeof parsed.name === 'string') savedResponse = parsed;
+} catch {}
+try {
+  const cached = JSON.parse(localStorage.getItem(wishesCacheKey) || 'null');
+  if (Array.isArray(cached)) remoteWishes = cached;
+} catch {}
+
+const params = new URLSearchParams(location.search);
+const guestParam = params.get('to')?.trim() || '';
+const uidParam = params.get('uid')?.trim() || '';
+let originalGuestName = guestParam;
+
+if (guestParam) {
+  if ($('#cover-guest')) $('#cover-guest').textContent = guestParam;
+  if ($('#guest-name')) $('#guest-name').value = guestParam;
+}
+
+const revealObserver = new IntersectionObserver(
+  entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        revealObserver.unobserve(entry.target);
+      }
+    }
+  },
+  { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+);
+
+function showToast(message) {
+  clearTimeout(toastTimer);
+  $('#toast').textContent = message;
+  $('#toast').classList.add('is-visible');
+  toastTimer = setTimeout(() => $('#toast').classList.remove('is-visible'), 3500);
+}
+
+let openingRun = 0;
+let hasRevealed = false;
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function revealInvitation(immediate = false) {
+  if (hasRevealed) return;
+  hasRevealed = true;
+  main.inert = false;
+  main.removeAttribute('aria-hidden');
+  main.tabIndex = -1;
+  main.focus({ preventScroll: true });
+  document.body.classList.remove('is-closed');
+  cover.classList.add('is-open');
+  cover.dataset.phase = 'hero';
+  $('#skip-opening').hidden = true;
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+  setTimeout(() => {
+    cover.hidden = true;
+  }, immediate || reduced ? 20 : 800);
+  requestAnimationFrame(() => {
+    scene.classList.add('is-revealed');
+  });
+}
+
+let openStartTime = 0;
+async function openInvitation() {
+  if (isOpen) return;
+  isOpen = true;
+  openStartTime = Date.now();
+  const run = ++openingRun;
+  startMusic();
+  $('#open-invitation').disabled = true;
+  cover.classList.add('is-opening');
+  cover.dataset.phase = 'opening';
+  if (reduced) {
+    revealInvitation(true);
+    return;
+  }
+  $('#skip-opening').hidden = false;
+  await pause(850);
+  if (run !== openingRun) return;
+  cover.classList.add('is-letter-visible');
+  $('#cover-letter').removeAttribute('aria-hidden');
+  await pause(750);
+  if (run !== openingRun) return;
+  cover.dataset.phase = 'letter';
+  await pause(600);
+  if (run !== openingRun) return;
+  cover.classList.add('is-fading-black');
+  cover.dataset.phase = 'black';
+  await pause(500);
+  if (run !== openingRun) return;
+  revealInvitation();
+}
+
+function handleCoverTap(e) {
+  if (e.target.closest('#skip-opening')) return;
+  if (!isOpen) {
+    openInvitation();
+  } else if (!hasRevealed && Date.now() - openStartTime > 400) {
+    openingRun++;
+    cover.classList.add('is-fading-black');
+    revealInvitation(true);
+  }
+}
+
+cover.addEventListener('click', handleCoverTap);
+$('#skip-opening').addEventListener('click', e => {
+  e.stopPropagation();
+  startMusic();
+  openingRun++;
+  cover.classList.add('is-fading-black');
+  revealInvitation(true);
+});
+
+$('#replay-keepsake').addEventListener('click', () => {
+  if (reduced) return;
+  scene.classList.add('is-resetting');
+  scene.classList.remove('is-revealed');
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      scene.classList.remove('is-resetting');
+      scene.classList.add('is-revealed');
+    })
+  );
+});
+
+function updateCountdown() {
+  const diff = Math.max(0, new Date(wedding.start).getTime() - Date.now());
+  const seconds = Math.floor(diff / 1000);
+  const values = {
+    days: Math.floor(seconds / 86400),
+    hours: Math.floor(seconds / 3600) % 24,
+    minutes: Math.floor(seconds / 60) % 60,
+    seconds: seconds % 60
+  };
+  Object.entries(values).forEach(([key, value]) => {
+    const el = $('#count-' + key);
+    if (el) el.textContent = String(value).padStart(2, '0');
+  });
+}
+
+updateCountdown();
+const countdownTimer = setInterval(updateCountdown, 1000);
+window.addEventListener('pagehide', () => clearInterval(countdownTimer), { once: true });
+
+document.querySelectorAll('.calendar-action').forEach(button =>
+  button.addEventListener('click', () => {
+    const url = new URL('https://calendar.google.com/calendar/render');
+    Object.entries({
+      action: 'TEMPLATE',
+      text: `Pernikahan ${wedding.groom.nickname} & ${wedding.bride.nickname}`,
+      dates: '20270125T020000Z/20270125T080000Z',
+      ctz: 'Asia/Jakarta',
+      location: `${wedding.venue}, ${wedding.address}`,
+      details: `Akad Nikah 09.00 WIB & Resepsi 13.00 WIB — Undangan Pernikahan ${wedding.groom.fullName} & ${wedding.bride.fullName}.`
+    }).forEach(([key, value]) => url.searchParams.set(key, value));
+    window.open(url.href, '_blank', 'noopener,noreferrer');
+  })
+);
+
+$('#copy-account')?.addEventListener('click', async () => {
+  if (!wedding.account) return;
+  try {
+    await navigator.clipboard.writeText(wedding.account);
+    showToast('Nomor rekening berhasil disalin.');
+  } catch {
+    showToast('Nomor rekening: ' + wedding.account);
+  }
+});
+
+function showPhoto(index) {
+  lightboxIndex = (index + photos.length) % photos.length;
+  const img = $('#lightbox-photo');
+  img.classList.add('is-swapping');
+  setTimeout(() => {
+    img.src = photos[lightboxIndex].src;
+    img.alt = photos[lightboxIndex].alt;
+    $('#photo-count').textContent = `${lightboxIndex + 1} / ${photos.length}`;
+    img.classList.remove('is-swapping');
+  }, 120);
+}
+
+document.querySelectorAll('[data-photo]').forEach(button =>
+  button.addEventListener('click', () => {
+    lastPhotoTrigger = button;
+    const idx = (Number(button.dataset.photo) + photos.length) % photos.length;
+    lightboxIndex = idx;
+    $('#lightbox-photo').src = photos[idx].src;
+    $('#lightbox-photo').alt = photos[idx].alt;
+    $('#photo-count').textContent = `${idx + 1} / ${photos.length}`;
+    $('#photo-dialog').showModal();
+  })
+);
+
+function closePhoto() {
+  $('#photo-dialog').close();
+  lastPhotoTrigger?.focus({ preventScroll: true });
+}
+
+$('#close-photo').addEventListener('click', closePhoto);
+$('#prev-photo').addEventListener('click', () => showPhoto(lightboxIndex - 1));
+$('#next-photo').addEventListener('click', () => showPhoto(lightboxIndex + 1));
+$('#photo-dialog').addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    showPhoto(lightboxIndex - 1);
+  }
+  if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    showPhoto(lightboxIndex + 1);
+  }
+});
+$('#photo-dialog').addEventListener('close', () => lastPhotoTrigger?.focus({ preventScroll: true }));
+
+function syncAttendance() {
+  const attending = $('input[name="attendance"]:checked').value === 'yes';
+  $('#guest-count-field').hidden = !attending;
+  $('#guest-count').disabled = !attending;
+}
+
+document.querySelectorAll('input[name="attendance"]').forEach(input =>
+  input.addEventListener('change', syncAttendance)
+);
+
+function prefill(response) {
+  $('#guest-name').value = response.wishName || response.name || '';
+  $('input[name="attendance"][value="' + (response.attendance === 'no' ? 'no' : 'yes') + '"]').checked = true;
+  $('#guest-count').value = String(Math.min(4, Math.max(1, Number(response.pax || 1))));
+  $('#guest-message').value = response.message || '';
+  syncAttendance();
+}
+
+if (savedResponse && (!uidParam || savedResponse.uid === uidParam)) {
+  prefill(savedResponse);
+  if (guestParam && !savedResponse.wishName) $('#guest-name').value = guestParam;
+}
+
+async function lookupGuestByUid(uid) {
+  if (!RSVP_ENDPOINT || !uid) return;
+  try {
+    const sep = RSVP_ENDPOINT.includes('?') ? '&' : '?';
+    const res = await fetch(`${RSVP_ENDPOINT}${sep}uid=${encodeURIComponent(uid)}&_t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !data.found) return;
+    const officialName = (data.officialName || data.guestName || data.name || '').trim();
+    if (officialName) {
+      originalGuestName = officialName;
+      if ($('#cover-guest')) $('#cover-guest').textContent = officialName;
+    }
+    const formName = (data.wishName || '').trim() || officialName;
+    if (formName) $('#guest-name').value = formName;
+    if (data.attendance === 'attending' || data.attendance === 'not_attending') {
+      $('input[name="attendance"][value="' + (data.attendance === 'not_attending' ? 'no' : 'yes') + '"]').checked = true;
+      syncAttendance();
+    }
+    if (data.pax || data.guestCount) {
+      const p = Number(data.pax || data.guestCount);
+      if (p >= 1 && p <= 4) $('#guest-count').value = String(p);
+    }
+    if (typeof data.message === 'string' && data.message.trim()) {
+      $('#guest-message').value = data.message.trim();
+    }
+  } catch (err) {
+    console.warn('Guest UID lookup failed:', err);
+  }
+}
+
+function renderWishes() {
+  const source = Array.isArray(remoteWishes)
+    ? remoteWishes
+    : [...(savedResponse?.message ? [savedResponse] : []), ...sampleWishes];
+  const rows = source.filter(row => row && typeof row.message === 'string' && row.message.trim().length > 0);
+  const list = $('#wishes-list');
+  list.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'wishes-empty';
+    empty.textContent = 'Belum ada ucapan. Jadilah yang pertama mengirimkan doa hangat untuk Hangga & Fidiya.';
+    list.append(empty);
+    $('#more-wishes').hidden = true;
+    return;
+  }
+  for (const row of rows.slice(0, visibleWishes)) {
+    const article = document.createElement('article');
+    article.className = 'wish';
+    const head = document.createElement('div');
+    head.className = 'wish-heading';
+    const name = document.createElement('h4');
+    name.textContent = ((row.wishName && String(row.wishName).trim()) || row.displayName || row.name || 'Tamu').trim();
+    head.append(name);
+    if (row.date) {
+      const d = new Date(row.date);
+      if (!Number.isNaN(d.getTime())) {
+        const time = document.createElement('time');
+        time.dateTime = row.date;
+        time.textContent = d.toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        });
+        head.append(time);
+      }
+    }
+    const text = document.createElement('p');
+    text.textContent = row.message;
+    article.append(head, text);
+    list.append(article);
+  }
+  $('#more-wishes').hidden = rows.length <= visibleWishes;
+}
+
+async function fetchRemoteWishes() {
+  if (!RSVP_ENDPOINT) {
+    renderWishes();
+    return;
+  }
+  try {
+    const sep = RSVP_ENDPOINT.includes('?') ? '&' : '?';
+    const res = await fetch(`${RSVP_ENDPOINT}${sep}_t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    });
+    if (!res.ok) return;
+    const rawList = await res.json();
+    if (!Array.isArray(rawList)) return;
+    const mapped = rawList
+      .map(item => ({
+        uid: item.uid || item.id || '',
+        name: ((item.wishName && String(item.wishName).trim()) || item.name || item.guestName || 'Tamu').trim(),
+        message: String(item.message || item.rsvp_message || '').trim(),
+        date: item.createdAt || item.created_at || '',
+        attendance: item.rsvpStatus === 'attending' || item.attendance === 'yes' ? 'yes' : 'no'
+      }))
+      .filter(item => item.message.length > 0);
+    remoteWishes = mapped;
+    try {
+      localStorage.setItem(wishesCacheKey, JSON.stringify(mapped));
+    } catch {}
+    renderWishes();
+  } catch (err) {
+    console.warn('Could not fetch wishes from Google Sheet:', err);
+    renderWishes();
+  }
+}
+
+renderWishes();
+fetchRemoteWishes();
+if (uidParam) lookupGuestByUid(uidParam);
+
+$('#more-wishes').addEventListener('click', () => {
+  visibleWishes += 5;
+  renderWishes();
+});
+
+$('#rsvp-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (!form.reportValidity()) return;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit.disabled) return;
+
+  const values = new FormData(form);
+  const currentName = String(values.get('name') || '').trim();
+  const attendance = values.get('attendance') === 'no' ? 'no' : 'yes';
+  const attending = attendance === 'yes';
+  const pax = attending ? Number(values.get('pax') || 1) : 0;
+  const message = String(values.get('message') || '').trim();
+
+  if (!currentName) {
+    $('#guest-name').focus();
+    return;
+  }
+
+  submit.disabled = true;
+  submit.textContent = 'Mengirim…';
+
+  const officialName = (originalGuestName || guestParam || '').trim();
+  const isNameChanged = Boolean(officialName && officialName.toLowerCase() !== currentName.toLowerCase());
+  const activeUid =
+    uidParam || (savedResponse?.uid && (!officialName || savedResponse.originalName === officialName) ? savedResponse.uid : undefined);
+
+  const payload = {
+    uid: activeUid,
+    name: officialName || currentName,
+    guestName: officialName || currentName,
+    wishName: isNameChanged ? currentName : '',
+    senderName: currentName,
+    attendance,
+    rsvpStatus: attending ? 'attending' : 'not_attending',
+    guestCount: pax,
+    guest_count: pax,
+    pax,
+    message,
+    rsvp_message: message
+  };
+
+  let returnedUid = activeUid || '';
+  if (RSVP_ENDPOINT) {
+    try {
+      const res = await fetch(RSVP_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const result = await res.json().catch(() => ({ status: 'success' }));
+      if (result && result.status === 'error') throw new Error(result.message || 'Gagal menyimpan RSVP');
+      if (result?.data?.uid) returnedUid = String(result.data.uid);
+    } catch (err) {
+      console.error('RSVP POST failed:', err);
+      showToast('Gagal mengirim konfirmasi. Mohon periksa koneksi dan coba lagi.');
+      submit.disabled = false;
+      submit.textContent = 'Kirim Konfirmasi';
+      return;
+    }
+  }
+
+  const response = {
+    uid: returnedUid,
+    name: officialName || currentName,
+    originalName: officialName || currentName,
+    wishName: isNameChanged ? currentName : '',
+    displayName: currentName,
+    attendance,
+    pax: attending ? pax : 1,
+    message,
+    date: new Date().toISOString()
+  };
+  savedResponse = response;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(response));
+  } catch {}
+
+  await fetchRemoteWishes();
+
+  $('#success-name').textContent = currentName;
+  $('#success-message').textContent = attending
+    ? 'Merupakan kebahagiaan bagi kami menantikan kehadiran Anda di Tegal. Terima kasih atas doa terbaiknya!'
+    : 'Terima kasih telah mengonfirmasi. Doa dan restu Anda sangat berarti bagi kami.';
+  form.hidden = true;
+  $('#rsvp-success').hidden = false;
+  $('#rsvp-success').focus({ preventScroll: true });
+  if (window.ttq) window.ttq.track('CompleteRegistration', { content_name: 'RSVP' });
+  if (window.fbq) window.fbq('track', 'CompleteRegistration', { content_name: 'RSVP' });
+  showToast('Terima kasih! Konfirmasi kehadiran & ucapan Anda telah tersimpan.');
+  submit.disabled = false;
+  submit.textContent = 'Kirim Konfirmasi';
+});
+
+$('#edit-rsvp').addEventListener('click', () => {
+  $('#rsvp-success').hidden = true;
+  $('#rsvp-form').hidden = false;
+  $('#guest-name').focus({ preventScroll: true });
+});
+
+$('#open-invitation').disabled = false;
+document.documentElement.dataset.invitationReady = 'true';
+window.dispatchEvent(new Event('wedding-ready'));
