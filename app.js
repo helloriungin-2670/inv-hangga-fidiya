@@ -1,5 +1,5 @@
-import { wedding, photos, sampleWishes } from './data.js?v=20261225';
-import './scroll-motion.js';
+import { wedding, photos, sampleWishes } from './data.js?v=20261226fix';
+import './scroll-motion.js?v=20261226fix';
 
 const $ = selector => document.querySelector(selector);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
